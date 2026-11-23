@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ctxwatch 小白说明书 · 复制提示词让 AI 帮你装好</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 模板 A（工具包卡片流主力）：单文件、零外网资源、自动深浅色、手机 375px 零横向滚动 */
+:root{
+  --bg:#f4f6f8; --paper:#ffffff; --ink:#17212b; --muted:#5a6875; --line:#dde4eb;
+  --accent:#0b6e7f; --accent-soft:#e3f3f5;
+  --orange:#ea580c; --orange-soft:#fff1e8;
+  --red:#d92d20; --red-soft:#fdeceb;
+  --ok:#16794c; --ok-soft:#e6f6ee;
+  --say:#eef3f7;
+  --f-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --f-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e151b; --paper:#151f28; --ink:#e5edf4; --muted:#97a6b3; --line:#263440;
+  --accent:#4ac2d2; --accent-soft:#15343b;
+  --orange:#fb923c; --orange-soft:#352113;
+  --red:#f87171; --red-soft:#3a1c1a;
+  --ok:#4cc38a; --ok-soft:#142f22;
+  --say:#1c2934; color-scheme:dark}}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.7}
+.wrap{max-width:780px;margin:0 auto;padding:24px 16px 64px;display:flex;flex-direction:column;gap:20px}
+
+/* 顶部 Hero */
+.hero{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px 20px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.badge.free{background:var(--ok-soft);color:var(--ok)}
+.badge.sys{background:var(--orange-soft);color:var(--orange)}
+h1{font-size:clamp(24px,6vw,34px);font-weight:900;line-height:1.22;margin:12px 0 8px}
+.lede{margin:0;color:var(--muted);font-size:15.5px}
+.goal-bar{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--orange-soft);color:var(--ink);font-size:14px;border-left:4px solid var(--orange)}
+.goal-bar + .goal-bar{margin-top:8px}
+
+/* 通用卡片 */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 18px;min-width:0}
+h2{font-size:20px;font-weight:800;margin:0 0 12px;line-height:1.3}
+h3{font-size:16.5px;font-weight:700;margin:0 0 8px;line-height:1.35}
+p{margin:0 0 10px;overflow-wrap:break-word}
+p:last-child{margin-bottom:0}
+.muted{color:var(--muted);font-size:14px}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--say);padding:1px 5px;border-radius:4px;word-break:break-all}
+
+/* 对比/亮点网格 */
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+@media (max-width:600px){.grid-2{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.box b{display:block;font-size:14.5px;margin-bottom:3px}
+.box span{font-size:13.5px;color:var(--muted)}
+.box.good{border-left:4px solid var(--ok)}
+.box.bad{border-left:4px solid var(--muted)}
+
+/* 准备项（3列，手机自动单列） */
+.prep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:600px){.prep{grid-template-columns:minmax(0,1fr)}}
+.prep-box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.prep-box b{display:block;font-size:14.5px;margin-bottom:3px}
+.prep-box span{font-size:13.5px;color:var(--muted)}
+
+/* 步骤列表 */
+.steps{display:flex;flex-direction:column;gap:14px}
+.step{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.step-head{display:flex;align-items:flex-start;gap:10px}
+.num{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--orange);color:#fff;font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+.step-title{flex:1;min-width:0}
+.step-title h3{margin:0 0 2px;font-size:16.5px}
+.who-tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:6px;margin-top:2px}
+.who-tag.ai{background:var(--accent-soft);color:var(--accent)}
+.who-tag.you{background:var(--orange-soft);color:var(--orange)}
+
+/* 提示词气泡 + 一键复制 */
+.prompt-box{position:relative;background:var(--say);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.prompt-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.prompt-lbl{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.03em}
+.copy-btn{flex:0 0 auto;font-family:var(--f-body);font-size:12.5px;font-weight:700;padding:4px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--paper);color:var(--accent);cursor:pointer}
+.copy-btn:active{transform:scale(.97)}
+.copy-btn.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.prompt-txt{font-size:14.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+
+/* 验收提示 */
+.expect{background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:10px 12px;font-size:14px;font-weight:500}
+
+/* 停下来等你 / 卡住了 */
+.list-orange{display:grid;gap:12px}
+.o-item{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:10px;padding:14px}
+.o-item b{display:block;font-size:15px;margin-bottom:4px}
+.o-item p{font-size:14px;color:var(--muted);margin:0 0 8px}
+.o-item p:last-child{margin-bottom:0}
+
+/* 折叠兜底 */
+details.fallback{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px}
+details.fallback summary{cursor:pointer;font-weight:700;color:var(--orange);list-style:none}
+details.fallback summary::-webkit-details-marker{display:none}
+details.fallback .fb-body{margin-top:8px;color:var(--muted);line-height:1.65}
+
+.foot{text-align:center;font-size:13px;color:var(--muted);padding-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="badges">
+      <span class="badge">小白 60% 够用版</span>
+      <span class="badge free">开源免费 · 丢给 AI 自动装</span>
+      <span class="badge sys">Mac / Linux 通用 · Python 3.9+</span>
+    </div>
+    <h1>ctxwatch 小白说明书</h1>
+    <p class="lede">给 AI 干活时，上下文快满了、或者它在原地死循环反复重试烧 Token，它会提前喊你一声——让你在账单变贵、回答变糊之前换掉会话。</p>
+    <div class="goal-bar"><b>核心用法：</b>不用敲命令、不用看代码。把整个压缩包（或解压后的文件夹）丢给你的 AI，复制下面那句提示词发出去就行。</div>
+  </header>
+
+  <section class="card">
+    <h2>一、这是什么，装完能看到什么效果</h2>
+    <p>AI 干活有个看不见的坑：对话越长，它「脑子里能装的东西」越接近装满，装满了就忘事、开始乱写；还有一种更费钱的坑——任务卡住时它会自动重试，一轮一轮重复调模型，你没看到界面，钱在流出去。这两个坑你在屏幕上基本看不出来，等发现时已经晚了。</p>
+    <p>ctxwatch 就是个一直在旁边看表的小哨兵：它读 AI 留下的对话记录，算出「还剩多少空间」，还剩四分之一时喊你一次、剩一成时再喊一次；同时盯着调用记录，发现某一轮 Token 突然暴涨、同一句话被反复调用、或者失败重试停不下来，也会记一条提醒。</p>
+    <div class="grid-2">
+      <div class="box bad">
+        <b>没装之前</b>
+        <span>上下文快满了没人告诉你，AI 忽然开始胡说、忘掉前面的要求；死循环重试一夜之间把额度烧光，你事后才知道。</span>
+      </div>
+      <div class="box good">
+        <b>装好之后</b>
+        <span>剩四分之一就提醒你该交接了，剩一成会再催一次；Token 暴涨、重复调用、无效重试都有记录可查，随时能翻。</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>二、动手前只需准备</h2>
+    <div class="prep">
+      <div class="prep-box">
+        <b>1. 电脑系统</b>
+        <span>Mac 或 Linux 都行（Windows 需要走 WSL）。</span>
+      </div>
+      <div class="prep-box">
+        <b>2. 一个能改文件的 AI</b>
+        <span>Codex / WorkBuddy / Pi / Claude Code 等任意本地 AI 助手。</span>
+      </div>
+      <div class="prep-box">
+        <b>3. 额外准备（按需）</b>
+        <span>不用注册、不要密钥、不花钱。电脑上有个 Python 3.9 以上就行，没有也让 AI 帮你装。</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>三、怎么装：复制这句话发给你的 AI</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-head">
+          <span class="num">1</span>
+          <div class="step-title">
+            <h3>把压缩包或文件夹拖给 AI，再发下面这句</h3>
+            <span class="who-tag ai">剩下的安装、配置、自检全由 AI 完成</span>
+          </div>
+        </div>
+        <div class="prompt-box">
+          <div class="prompt-top">
+            <span class="prompt-lbl">首条安装提示词（点击复制）</span>
+            <button class="copy-btn" type="button">复制提示词</button>
+          </div>
+          <div class="prompt-txt">请先读这个文件夹里的 2-发给你的AI-让它照着做.md，先检查我电脑的环境，再按里面的步骤帮我完整安装、配置并验证跑通。过程中只有需要我登录、授权、填密码或拍板的地方才停下来告诉我，其他你自己做完。</div>
+        </div>
+        <div class="expect">装完验收标准：它能在终端里跑出一条「这次调用用了多少、还剩多少」的测试结果，并且演示一次「剩余太小就报警」给你看——两个都出来了才算装好。</div>
+      </div>
+
+      <div class="step">
+        <div class="step-head">
+          <span class="num">2</span>
+          <div class="step-title">
+            <h3>日常怎么喊 AI 帮你用</h3>
+            <span class="who-tag you">装好后以后只说人话</span>
+          </div>
+        </div>
+        <div class="prompt-box">
+          <div class="prompt-top">
+            <span class="prompt-lbl">日常调用示例</span>
+            <button class="copy-btn" type="button">复制提示词</button>
+          </div>
+          <div class="prompt-txt">帮我打开 ctxwatch 监控我现在的会话，上下文剩四分之一时就提醒我。以后每次你说"上下文还剩多少"，就查一下告诉我还剩几成。</div>
+        </div>
+        <div class="expect">日常够用的三句话：「上下文还剩多少」「今天有没有异常告警」「这个任务别监控了，停掉」。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>四、哪些时候 AI 会停下来等你</h2>
+    <p class="muted">下面这几件事涉及安全或你自己的决定，AI 不会替你乱点，做到这里会停下来问你：</p>
+    <div class="list-orange" style="margin-top:10px">
+      <div class="o-item">
+        <b>1. 要装 Python 或改系统的 PATH</b>
+        <p>你电脑缺 Python 3.9 以上的版本，或者命令目录不在系统路径里，AI 会先告诉你要装什么、改哪个配置文件，等你点头再动。</p>
+      </div>
+      <div class="o-item">
+        <b>2. 挂常驻监控、改提醒的松紧</b>
+        <p>要不要让它一直在后台盯着（会有一个小进程常驻）、剩多少比例开始提醒（默认剩四分之一先提、剩一成再催），这两个是你的习惯问题，AI 会问过你再设。</p>
+      </div>
+      <div class="o-item">
+        <b>3. 验收看效果</b>
+        <p>AI 跑通后会把「用量数字」和「一次模拟报警」展示给你看，你确认没问题就收工。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>五、卡住了怎么办</h2>
+    <div class="list-orange">
+      <div class="o-item">
+        <b>卡点 1：它说找不到这个命令</b>
+        <p>通常是安装时命令没连到系统的命令目录（或者那目录不在系统路径里），不是没装成功。把下面这句丢给 AI，它会自己修。</p>
+        <div class="prompt-box">
+          <div class="prompt-top">
+            <span class="prompt-lbl">排错提示词</span>
+            <button class="copy-btn" type="button">复制提示词</button>
+          </div>
+          <div class="prompt-txt">刚才这一步报错了，请对照 2 号文档里的排错清单先检查环境并帮我修好，修完重新验证一遍。</div>
+        </div>
+      </div>
+      <div class="o-item">
+        <b>卡点 2：装了但从来不出提醒</b>
+        <p>多半是它不知道你的 AI 模型有多大的上下文上限，所以只记录、不判断。多半一句话就能补上，还是把上面那句排错提示词发给 AI。</p>
+      </div>
+    </div>
+    <details class="fallback" style="margin-top:12px">
+      <summary>想自己看一眼到底装在哪了？点开</summary>
+      <div class="fb-body">让 AI 把这两条路告诉你：程序本体在一个隐藏的「用户资料」目录里，命令入口在命令目录里是一个指向它的快捷方式。你不用自己进去改，问 AI「装在哪、怎么确认还在跑」就行，它会列给你。</div>
+    </details>
+  </section>
+
+  <footer class="foot">
+    单文件离线说明书 · 模板 A（卡片流工具包主力）
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var box = btn.closest('.prompt-box').querySelector('.prompt-txt');
+      var txt = box.textContent;
+      var ok = function(){
+        btn.textContent = '已复制';
+        btn.classList.add('done');
+        setTimeout(function(){
+          btn.textContent = '复制提示词';
+          btn.classList.remove('done');
+        }, 1500);
+      };
+      var fallback = function(){
+        var r = document.createRange();
+        r.selectNodeContents(box);
+        var s = getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+        btn.textContent = '已选中，按复制';
+      };
+      try{
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(txt).then(ok, fallback);
+        } else { fallback(); }
+      }catch(e){ fallback(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

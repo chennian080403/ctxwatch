@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# ctxwatch wrapper: resolve the real script dir (follows symlinks), then run ctxwatch.py
+SRC="${BASH_SOURCE[0]}"
+if R="$(readlink -f "$SRC" 2>/dev/null)" && [ -n "$R" ]; then
+  SRC="$R"
+else
+  while [ -L "$SRC" ]; do
+    L="$(readlink "$SRC")"
+    case "$L" in /*) SRC="$L" ;; *) SRC="$(dirname "$SRC")/$L" ;; esac
+  done
+fi
+DIR="$(cd "$(dirname "$SRC")" && pwd)"
+exec python3 "$DIR/ctxwatch.py" "$@"
